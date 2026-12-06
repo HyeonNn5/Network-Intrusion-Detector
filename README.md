@@ -41,7 +41,7 @@
 
 74HC595 VCC는 3.3V.
 
-회로도: 추가 예정
+![회로도](docs/circuit.png)
 
 ## 폴더 구조
 
@@ -75,4 +75,4 @@ sudo ./netwatch        # raw socket 사용으로 관리자 권한 필요
 ## 문서
 
 - 설계 상세: 추가 예정
-- 회로도: 추가 예정
+- 회로도: [docs/circuit.png](docs/circuit.png)
