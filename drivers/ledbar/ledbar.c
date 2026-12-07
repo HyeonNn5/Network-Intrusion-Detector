@@ -21,7 +21,7 @@
 #include <linux/types.h>
 #include <linux/uaccess.h>
 
-#include "../../include/ledbar_ioctl.h"
+#include "ledbar_ioctl.h"  /* 경로는 Makefile의 ccflags-y에서 지정 */
 
 #define DEVICE_NAME "ledbar"
 
