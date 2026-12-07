@@ -24,7 +24,7 @@
 #include <linux/types.h>
 #include <linux/uaccess.h>
 
-#include "../../include/fnd_ioctl.h"
+#include "fnd_ioctl.h"  /* 경로는 Makefile의 ccflags-y에서 지정 */
 
 #define DEVICE_NAME "fnd"
 
