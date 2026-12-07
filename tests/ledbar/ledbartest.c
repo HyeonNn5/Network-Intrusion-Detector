@@ -1,7 +1,7 @@
 /*
  * ledbartest.c - /dev/ledbar 단독 테스트
  *
- * 빌드: aarch64-linux-gnu-gcc -static -I../include -o ledbartest ledbartest.c
+ * 빌드: make CROSS_COMPILE=aarch64-linux-gnu-  (같은 폴더의 Makefile)
  *
  * 사용
  *   ./ledbartest 129       비트 패턴 표시 (0~255, 129 = LED1 + LED8)
