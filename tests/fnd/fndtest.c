@@ -1,7 +1,7 @@
 /*
  * fndtest.c - /dev/fnd 단독 테스트
  *
- * 빌드: aarch64-linux-gnu-gcc -static -I../include -o fndtest fndtest.c
+ * 빌드: make CROSS_COMPILE=aarch64-linux-gnu-  (같은 폴더의 Makefile)
  *
  * 사용
  *   ./fndtest 42        두 자리 숫자 표시 (0~99)
