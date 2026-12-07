@@ -1,17 +1,3 @@
-/*
- * fndtest.c - /dev/fnd 단독 테스트
- *
- * 빌드: make CROSS_COMPILE=aarch64-linux-gnu-  (같은 폴더의 Makefile)
- *
- * 사용
- *   ./fndtest 42        두 자리 숫자 표시 (0~99)
- *   ./fndtest clear     끄기
- *   ./fndtest all       모든 세그먼트 켜기 (배선 점검)
- *   ./fndtest raw 4040  세그먼트 값 직접 지정 (16진수, 상위=십의 자리) -> "--"
- *   ./fndtest seg       세그먼트 A~G, DP를 하나씩 켜기 (Q핀-세그먼트 연결 확인)
- *   ./fndtest count     0~99 차례로 표시 (0.1초 간격)
- *   ./fndtest bad       잘못된 입력 거부 확인 (100, 모르는 ioctl)
- */
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
@@ -62,7 +48,7 @@ int main(int argc, char **argv)
     } else if (strcmp(argv[1], "raw") == 0 && argc == 3) {
         ret = ioctl(fd, FND_SET_RAW, strtoul(argv[2], NULL, 16) & 0xFFFF);
     } else if (strcmp(argv[1], "seg") == 0) {
-        /* 두 자리 모두 같은 세그먼트를 켜서 A -> B -> ... -> DP 순서 확인 */
+
         const char *name = "ABCDEFGP";
         for (i = 0; i < 8; i++) {
             unsigned long s = 1u << i;
@@ -78,7 +64,7 @@ int main(int argc, char **argv)
         }
     } else if (strcmp(argv[1], "bad") == 0) {
         uint8_t v = 100;
-        /* 둘 다 실패해야 정상 */
+
         printf("write 100   -> %s\n", write(fd, &v, 1) < 0 ? strerror(errno) : "accepted (bug)");
         printf("ioctl 0xFF  -> %s\n", ioctl(fd, _IO(FND_MAGIC, 0xFF)) < 0 ? strerror(errno) : "accepted (bug)");
     } else {

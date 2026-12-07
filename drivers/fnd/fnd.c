@@ -1,18 +1,3 @@
-/*
- * fnd.c - 7세그먼트 2자리 드라이버 (/dev/fnd)
- *
- * 회로: 74HC595 두 개를 체인으로 연결
- *   GPIO17 -> 595 #1 DS, 595 #1 Q7' -> 595 #2 DS
- *   GPIO27 -> 두 칩 SH_CP (시프트 클럭)
- *   GPIO18 -> 두 칩 ST_CP (래치 클럭)
- *   595 #1 Q0~Q7 -> 왼쪽 표시기(십의 자리) A~G, DP
- *   595 #2 Q0~Q7 -> 오른쪽 표시기(일의 자리) A~G, DP
- *   표시기는 공통 캐소드: 출력 1이면 세그먼트 켜짐
- *
- * 사용
- *   write: 1바이트 0~99 -> 두 자리 숫자 표시 (10 미만이면 십의 자리 끔)
- *   ioctl: FND_CLEAR, FND_ALL_ON, FND_SET_RAW (include/fnd_ioctl.h)
- */
 #include <linux/delay.h>
 #include <linux/device.h>
 #include <linux/fs.h>
@@ -24,19 +9,17 @@
 #include <linux/types.h>
 #include <linux/uaccess.h>
 
-#include "fnd_ioctl.h"  /* 경로는 Makefile의 ccflags-y에서 지정 */
+#include "fnd_ioctl.h"
 
 #define DEVICE_NAME "fnd"
 
-#define GPIO_BASE_ADDR 0xFE200000 /* 라즈베리파이 4 (BCM2711) */
-#define GPIO_MAP_SIZE  0x30       /* GPFSEL0(0x00) ~ GPCLR1(0x2C) */
+#define GPIO_BASE_ADDR 0xFE200000
+#define GPIO_MAP_SIZE  0x30
 
-/* 레지스터 오프셋 (32비트 단위 인덱스로 사용) */
-#define GPFSEL(n) (gpio + (n))          /* 0x00, 0x04, 0x08 ... */
+#define GPFSEL(n) (gpio + (n))
 #define GPSET0    (gpio + 0x1C / 4)
 #define GPCLR0    (gpio + 0x28 / 4)
 
-/* 핀 번호 (BCM) */
 #define PIN_DS   17
 #define PIN_SHCP 27
 #define PIN_STCP 18
@@ -47,15 +30,12 @@ static struct device *dev;
 
 static volatile uint32_t __iomem *gpio;
 
-/* 여러 프로세스가 동시에 write하면 비트가 섞이므로 전송 구간을 보호 */
 static DEFINE_MUTEX(fnd_lock);
 
-/* 숫자 -> 세그먼트 값 (bit0=A ... bit6=G) */
 static const uint8_t digit_to_seg[10] = {
     0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F
 };
 
-/* 핀을 출력 모드로: GPFSEL(pin/10)의 (pin%10)*3 위치 3비트를 001로 */
 static void gpio_set_output(int pin)
 {
     volatile uint32_t __iomem *reg = GPFSEL(pin / 10);
@@ -72,7 +52,6 @@ static void gpio_write(int pin, int value)
         *GPCLR0 = 1 << pin;
 }
 
-/* 클럭 핀에 상승 에지 한 번 */
 static void gpio_pulse(int pin)
 {
     gpio_write(pin, 1);
@@ -81,7 +60,6 @@ static void gpio_pulse(int pin)
     udelay(1);
 }
 
-/* 1바이트를 MSB부터 시프트: 마지막에 들어간 bit0이 Q0에 위치 */
 static void shift_byte(uint8_t val)
 {
     int i;
@@ -92,10 +70,6 @@ static void shift_byte(uint8_t val)
     }
 }
 
-/*
- * 두 자리 출력. 먼저 보낸 바이트가 Q7'을 거쳐 595 #2(일의 자리)로 밀려나므로
- * 일의 자리 -> 십의 자리 순서로 16비트를 보낸 뒤 래치는 한 번만.
- */
 static void fnd_show(uint8_t tens_seg, uint8_t ones_seg)
 {
     mutex_lock(&fnd_lock);
@@ -129,7 +103,6 @@ static ssize_t fnd_write(struct file *filep, const char __user *buf,
     if (val > 99)
         return -EINVAL;
 
-    /* 10 미만이면 "05" 대신 " 5" */
     tens_seg = (val >= 10) ? digit_to_seg[val / 10] : FND_SEG_BLANK;
 
     fnd_show(tens_seg, digit_to_seg[val % 10]);
@@ -150,7 +123,7 @@ static long fnd_ioctl(struct file *filep, unsigned int cmd, unsigned long arg)
         fnd_show((arg >> 8) & 0xFF, arg & 0xFF);
         break;
     default:
-        return -ENOTTY; /* 모르는 명령 */
+        return -ENOTTY;
     }
 
     return 0;
@@ -181,7 +154,7 @@ static int __init fnd_init(void)
     gpio_write(PIN_SHCP, 0);
     gpio_write(PIN_STCP, 0);
 
-    fnd_show(FND_SEG_BLANK, FND_SEG_BLANK); /* 전원 투입 시 남은 값 지우기 */
+    fnd_show(FND_SEG_BLANK, FND_SEG_BLANK);
 
     major = register_chrdev(0, DEVICE_NAME, &fnd_fops);
     if (major < 0) {
@@ -220,7 +193,7 @@ static void __exit fnd_exit(void)
     class_destroy(cls);
     unregister_chrdev(major, DEVICE_NAME);
 
-    fnd_show(FND_SEG_BLANK, FND_SEG_BLANK); /* 모듈 제거 후 숫자가 남지 않도록 */
+    fnd_show(FND_SEG_BLANK, FND_SEG_BLANK);
     iounmap(gpio);
 }
 
