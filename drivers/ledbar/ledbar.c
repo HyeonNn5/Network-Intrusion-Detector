@@ -1,15 +1,3 @@
-/*
- * ledbar.c - LED 8개 위협 수준 게이지 드라이버 (/dev/ledbar)
- *
- * 회로: 74HC595 한 개
- *   GPIO16 -> SER(DS), GPIO20 -> SRCLK(SH_CP), GPIO21 -> RCLK(ST_CP)
- *   QA~QH -> 220Ω -> LED1~LED8 (왼쪽부터), 캐소드는 GND
- *   출력 1이면 LED 켜짐
- *
- * 사용
- *   write: 1바이트 비트 패턴 (bit0=LED1 ... bit7=LED8)
- *   ioctl: LEDBAR_CLEAR, LEDBAR_SET_LEVEL (include/ledbar_ioctl.h)
- */
 #include <linux/delay.h>
 #include <linux/device.h>
 #include <linux/fs.h>
@@ -21,19 +9,17 @@
 #include <linux/types.h>
 #include <linux/uaccess.h>
 
-#include "ledbar_ioctl.h"  /* 경로는 Makefile의 ccflags-y에서 지정 */
+#include "ledbar_ioctl.h"
 
 #define DEVICE_NAME "ledbar"
 
-#define GPIO_BASE_ADDR 0xFE200000 /* 라즈베리파이 4 (BCM2711) */
-#define GPIO_MAP_SIZE  0x30       /* GPFSEL0(0x00) ~ GPCLR1(0x2C) */
+#define GPIO_BASE_ADDR 0xFE200000
+#define GPIO_MAP_SIZE  0x30
 
-/* 레지스터 오프셋 (32비트 단위 인덱스로 사용) */
 #define GPFSEL(n) (gpio + (n))
 #define GPSET0    (gpio + 0x1C / 4)
 #define GPCLR0    (gpio + 0x28 / 4)
 
-/* 핀 번호 (BCM) */
 #define PIN_DS   16
 #define PIN_SHCP 20
 #define PIN_STCP 21
@@ -46,7 +32,6 @@ static volatile uint32_t __iomem *gpio;
 
 static DEFINE_MUTEX(ledbar_lock);
 
-/* 핀을 출력 모드로: GPFSEL(pin/10)의 (pin%10)*3 위치 3비트를 001로 */
 static void gpio_set_output(int pin)
 {
     volatile uint32_t __iomem *reg = GPFSEL(pin / 10);
@@ -71,7 +56,6 @@ static void gpio_pulse(int pin)
     udelay(1);
 }
 
-/* MSB부터 8비트 전송 후 래치: bit0 -> QA(LED1), bit7 -> QH(LED8) */
 static void ledbar_show(uint8_t pattern)
 {
     int i;
@@ -85,7 +69,6 @@ static void ledbar_show(uint8_t pattern)
     mutex_unlock(&ledbar_lock);
 }
 
-/* 레벨 n -> 아래쪽 n비트가 1인 패턴. 예: 3 -> 0b00000111 */
 static uint8_t level_to_pattern(unsigned int level)
 {
     return (uint8_t)((1u << level) - 1);

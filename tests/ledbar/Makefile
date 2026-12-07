@@ -1,4 +1,3 @@
-# 사용: make CROSS_COMPILE=aarch64-linux-gnu-
 CC := $(CROSS_COMPILE)gcc
 
 CFLAGS = -Wall -I../../include

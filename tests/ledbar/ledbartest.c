@@ -1,16 +1,3 @@
-/*
- * ledbartest.c - /dev/ledbar 단독 테스트
- *
- * 빌드: make CROSS_COMPILE=aarch64-linux-gnu-  (같은 폴더의 Makefile)
- *
- * 사용
- *   ./ledbartest 129       비트 패턴 표시 (0~255, 129 = LED1 + LED8)
- *   ./ledbartest level 5   게이지 5칸 (0~8)
- *   ./ledbartest clear     끄기
- *   ./ledbartest walk      LED1 -> LED8 한 칸씩 이동 (배선 순서 확인)
- *   ./ledbartest sweep     게이지 0 -> 8 -> 0 반복 3회
- *   ./ledbartest bad       잘못된 입력 거부 확인 (레벨 9, 모르는 ioctl)
- */
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
@@ -66,18 +53,18 @@ int main(int argc, char **argv)
     } else if (strcmp(argv[1], "sweep") == 0) {
         for (n = 0; n < 3 && ret == 0; n++) {
             for (i = 0; i <= 16 && ret == 0; i++) {
-                /* 0,1,...,8,7,...,0 */
+
                 ret = ioctl(fd, LEDBAR_SET_LEVEL, i <= 8 ? i : 16 - i);
                 usleep(100000);
             }
         }
     } else if (strcmp(argv[1], "bad") == 0) {
-        /* 둘 다 실패해야 정상 */
+
         printf("level 9    -> %s\n", ioctl(fd, LEDBAR_SET_LEVEL, 9) < 0 ? strerror(errno) : "accepted (bug)");
         printf("ioctl 0xFF -> %s\n", ioctl(fd, _IO(LEDBAR_MAGIC, 0xFF)) < 0 ? strerror(errno) : "accepted (bug)");
     } else {
         char *end;
-        long p = strtol(argv[1], &end, 0);   /* 10진수, 0x 붙이면 16진수 */
+        long p = strtol(argv[1], &end, 0);
 
         if (*end != '\0' || p < 0 || p > 255) {
             usage(argv[0]);
