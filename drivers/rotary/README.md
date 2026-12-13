@@ -33,4 +33,4 @@ Raspberry Pi 4B 로터리 인코더 드라이버
 호출한다. 드라이버의 `.poll`은 대기 큐에 호출자를 등록하고, 이벤트 큐에
 값이 있으면 읽기 가능을 반환한다. 인터럽트 처리 함수가 이벤트를 넣으면
 대기 중인 `poll()`/`read()`를 깨운다. 실제 호출·오류 처리 예시는
-[rotarytest.c](../../tests/rotarytest.c)에 있다.
+[rotarytest.c](../../tests/rotary/rotarytest.c)에 있다.

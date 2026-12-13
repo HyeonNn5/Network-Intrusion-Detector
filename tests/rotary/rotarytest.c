@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <unistd.h>
 
-#include "../include/rotary_event.h"
+#include "rotary_event.h"
 
 _Static_assert(sizeof(rotary_event_t) == 4, "rotary event must be 4 bytes");
 
