@@ -11,7 +11,7 @@ make CROSS_COMPILE=        # 현재 PC용 (확인용)
 scp detecttest pi@<라즈베리파이IP>:~
 ```
 
-`detect.c`와 `capture.c`를 함께 컴파일하고, 로그는 `detecttest.log`에 쓴다.
+`detect.c`와 `capture.c`를 함께 컴파일하고, 실제 패킷 테스트의 로그는 실행한 폴더의 `detecttest.log`에 쓴다. 단위 테스트의 로그는 임시 폴더에 쓰고 끝나면 지운다.
 
 ## 단위 테스트
 

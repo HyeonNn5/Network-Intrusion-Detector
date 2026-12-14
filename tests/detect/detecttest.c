@@ -4,6 +4,7 @@
 #include <poll.h>
 #include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -278,18 +279,23 @@ static int test_log(void)
     char buf[1024];
     char *nl;
     int fail = 0;
+    int ok;
     int p;
 
     detect_reset();
     unlink(LOG_PATH);
     for (p = 1; p <= 20; p++)
         syn("10.0.0.5", p, 1000 + p);
-    fail += check("log file created", read_log(buf, sizeof(buf)));
+    ok = read_log(buf, sizeof(buf));
+    fail += check("log file created", ok);
+    if (!ok)
+        return fail;
     fail += check("log content", strstr(buf, "PORTSCAN src=10.0.0.5 ports=20 range=1-20 window=5s") != NULL);
 
     for (p = 21; p <= 40; p++)
         syn("10.0.0.5", p, 1100 + p);
-    read_log(buf, sizeof(buf));
+    if (!read_log(buf, sizeof(buf)))
+        return fail + check("one log line per scan", 0);
     nl = strchr(buf, '\n');
     fail += check("one log line per scan", nl != NULL && strchr(nl + 1, '\n') == NULL);
 
@@ -299,7 +305,18 @@ static int test_log(void)
 
 static int run_unit(void)
 {
+    char dir[] = "/tmp/detecttest.XXXXXX";
     int fail = 0;
+
+    if (!mkdtemp(dir)) {
+        perror("mkdtemp");
+        return 1;
+    }
+    if (chdir(dir) < 0) {
+        perror(dir);
+        rmdir(dir);
+        return 1;
+    }
 
     fail += test_threshold();
     fail += test_same_port();
@@ -312,6 +329,10 @@ static int run_unit(void)
     fail += test_level_decay();
     fail += test_table_full();
     fail += test_log();
+
+    unlink(LOG_PATH);
+    if (chdir("/") < 0 || rmdir(dir) < 0)
+        perror(dir);
 
     printf("\n%s\n", fail ? "FAILED" : "ALL PASSED");
     return fail ? 1 : 0;
