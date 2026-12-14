@@ -9,9 +9,8 @@
 #define NETWATCH_LOG_PATH "netwatch.log"
 #endif
 
-#define MAX_HOSTS   256
-#define MAX_PORTS   64
-#define REARM_PORTS (DETECT_PORT_LIMIT / 2)
+#define MAX_HOSTS 256
+#define MAX_PORTS 64
 
 _Static_assert(DETECT_PORT_LIMIT <= MAX_PORTS, "MAX_PORTS too small");
 
@@ -55,7 +54,7 @@ static void host_prune(struct host *h, uint64_t now)
             h->rec[keep++] = h->rec[i];
     }
     h->n = keep;
-    if (h->flagged && h->n < REARM_PORTS)
+    if (h->n == 0)
         h->flagged = 0;
 }
 

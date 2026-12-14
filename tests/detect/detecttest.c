@@ -212,6 +212,27 @@ static int test_flow(void)
     return fail;
 }
 
+static int test_slowdown(void)
+{
+    struct detect_status s;
+    int fail = 0;
+    int p;
+
+    detect_reset();
+    for (p = 1; p <= 20; p++)
+        syn("10.0.2.2", p, 1000);
+    detect_ack();
+    for (p = 0; p < 10; p++) {
+        syn("10.0.2.2", 100 + p, 2000 + p * 1000);
+        detect_tick(2000 + p * 1000);
+    }
+    for (p = 200; p < 230; p++)
+        syn("10.0.2.2", p, 12000);
+    s = get();
+    fail += check("slowdown is the same scan", !s.alarm && s.count == 1);
+    return fail;
+}
+
 static int test_level_decay(void)
 {
     struct detect_status s;
@@ -287,6 +308,7 @@ static int run_unit(void)
     fail += test_non_syn();
     fail += test_two_sources();
     fail += test_flow();
+    fail += test_slowdown();
     fail += test_level_decay();
     fail += test_table_full();
     fail += test_log();
