@@ -27,6 +27,7 @@ static unsigned int led_level;
 static unsigned int bar_level;
 static unsigned long matrix_command;
 static int fnd_cleared;
+static unsigned int fnd_raw;
 
 int open(const char *path, int flags, ...)
 {
@@ -78,9 +79,10 @@ ssize_t write(int fd, const void *buffer, size_t length)
         errno = EIO;
         return -1;
     }
-    if (fd == FND)
+    if (fd == FND) {
         fnd_value = *(const unsigned char *)buffer;
-    else if (fd == BUZZER)
+        fnd_raw = 0;
+    } else if (fd == BUZZER)
         buzzer_value = *(const unsigned char *)buffer;
     else
         assert(0);
@@ -97,12 +99,16 @@ int ioctl(int fd, unsigned long request, ...)
         return -1;
     }
     va_start(args, request);
-    if (request == LEDBAR_SET_LEVEL || request == DOTMATRIX_PUSH_BAR)
+    if (request == LEDBAR_SET_LEVEL || request == DOTMATRIX_PUSH_BAR ||
+        request == FND_SET_RAW)
         value = va_arg(args, unsigned int);
     va_end(args);
     if (fd == FND) {
-        assert(request == FND_CLEAR);
-        fnd_cleared++;
+        assert(request == FND_CLEAR || request == FND_SET_RAW);
+        if (request == FND_CLEAR)
+            fnd_cleared++;
+        else
+            fnd_raw = (unsigned int)value;
     } else if (fd == LEDBAR) {
         assert(request == LEDBAR_CLEAR || request == LEDBAR_SET_LEVEL);
         led_level = request == LEDBAR_CLEAR ? 0 : (unsigned int)value;
@@ -248,7 +254,20 @@ int main(void)
 
     stats.detection_count = 123;
     assert(ui_on_rotary(&ui, ROTARY_EVENT_CCW) == 0);
-    assert(ui_on_tick(&ui, &stats) == 0 && fnd_value == 99);
+    assert(ui_on_tick(&ui, &stats) == 0 && fnd_raw == 0x6FEF);
+    stats.detection_count = 100;
+    assert(ui_on_tick(&ui, &stats) == 0 && fnd_raw == 0x6FEF);
+    stats.detection_count = 99;
+    assert(ui_on_tick(&ui, &stats) == 0 && fnd_raw == 0 && fnd_value == 99);
+    assert(ui_on_rotary(&ui, ROTARY_EVENT_CCW) == 0 && ui.mode == UI_TRAFFIC);
+    stats.packets_per_second = 1537;
+    assert(ui_on_tick(&ui, &stats) == 0 && fnd_raw == 0x6FEF);
+    stats.packets_per_second = 25;
+    assert(ui_on_tick(&ui, &stats) == 0 && fnd_raw == 0 && fnd_value == 25);
+    assert(ui_on_rotary(&ui, ROTARY_EVENT_CCW) == 0 && ui.mode == UI_ATTACKER);
+    assert(ui_on_alert(&ui, 0x690200c0u, stats.detection_count) == 0);
+    assert(fnd_raw == 0 && fnd_value == 5);
+    assert(ui_ack_alert(&ui, 0) == 0);
     check_output_failures(&ui, &stats);
     ui_close(&ui);
     assert(closes == 5 && buzzer_value == 0);

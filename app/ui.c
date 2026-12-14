@@ -11,6 +11,10 @@
 #include "fnd_ioctl.h"
 #include "ledbar_ioctl.h"
 
+#define FND_MAX      99
+#define FND_SEG_NINE 0x6F
+#define FND_OVERFLOW ((FND_SEG_NINE << 8) | FND_SEG_NINE | FND_SEG_DP)
+
 /* Attempt all outputs even when one device fails. Keep the first error. */
 static void record_error(int *error, int result)
 {
@@ -46,7 +50,6 @@ static int buzzer_set(ui_t *ui, bool on)
 static int fnd_show(ui_t *ui)
 {
     unsigned int value;
-    unsigned char digit;
 
     switch (ui->mode) {
     case UI_TRAFFIC:
@@ -66,8 +69,9 @@ static int fnd_show(ui_t *ui)
         return -1;
     }
 
-    digit = (unsigned char)(value > 99 ? 99 : value);
-    return write_byte(ui->fnd_fd, digit);
+    if (value > FND_MAX)
+        return ioctl(ui->fnd_fd, FND_SET_RAW, FND_OVERFLOW);
+    return write_byte(ui->fnd_fd, (unsigned char)value);
 }
 
 static int ledbar_show(ui_t *ui)
