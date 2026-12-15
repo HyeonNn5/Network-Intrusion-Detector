@@ -50,6 +50,7 @@ drivers/   부품별 커널 드라이버 (fnd, ledbar, dotmatrix, rotary, buzzer
 include/   드라이버와 응용 프로그램 공용 헤더 (ioctl 번호)
 app/       응용 프로그램 netwatch
 tests/     드라이버별 테스트 프로그램
+scripts/   드라이버 일괄 로드 스크립트
 ```
 
 ## 빌드와 실행
@@ -63,13 +64,10 @@ scp fnd.ko pi@<라즈베리파이IP>:~
 cd app && make
 scp netwatch pi@<라즈베리파이IP>:~
 
-# 라즈베리파이에서
-sudo insmod fnd.ko
-sudo insmod ledbar.ko
-sudo insmod dotmatrix.ko
-sudo insmod rotary.ko
-sudo insmod buzzer.ko
-sudo ./netwatch        # raw socket 사용으로 관리자 권한 필요
+# 라즈베리파이에서 (드라이버 5개와 scripts/modules.sh를 같은 폴더에 두고)
+./modules.sh on        # 드라이버 5개 올리기, 이미 올라가 있으면 다시 올림
+sudo ./netwatch wlan0  # 인터페이스 이름 생략 시 eth0, raw socket 사용으로 관리자 권한 필요
+./modules.sh off       # 드라이버 5개 내리기
 ```
 
 ## 문서
